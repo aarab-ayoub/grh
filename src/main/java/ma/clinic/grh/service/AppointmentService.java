@@ -207,6 +207,13 @@ public class AppointmentService {
     public Optional<Appointment> rechercherRendezVousParId(String appointmentId) {
         return appointmentRepository.findByAppointmentId(appointmentId);
     }
+
+    /**
+     * Lister tous les rendez-vous
+     */
+    public List<Appointment> listerTousLesRendezVous() {
+        return appointmentRepository.findAll();
+    }
     
     /**
      * Marquer automatiquement les rendez-vous passés comme "Terminés"

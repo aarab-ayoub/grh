@@ -82,8 +82,7 @@ public class WebController {
         doctor.setEmail((String) data.get("email"));
         doctor.setPhone((String) data.get("phone"));
         
-        // Gérer les jours de travail (peut être une liste ou une chaîne)
-        Object workingDaysObj = data.get("workingDays");
+    Object workingDaysObj = data.get("workingDays");
         if (workingDaysObj instanceof List) {
             @SuppressWarnings("unchecked")
             List<String> workingDays = (List<String>) workingDaysObj;

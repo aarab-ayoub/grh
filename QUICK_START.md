@@ -115,34 +115,7 @@ curl -X POST http://localhost:8080/api/appointments \
 ## 📝 Notes Importantes
 
 1. **Java 17 requis** : Le projet doit être compilé avec Java 17. Si vous avez plusieurs versions de Java installées, utilisez `export JAVA_HOME=$(/usr/libexec/java_home -v 17)` avant de compiler.
-
+ 
 2. **MongoDB** : 
+
    - MongoDB Atlas est plus simple pour débuter (pas d'installation locale nécessaire)
-   - MongoDB local nécessite que le service soit démarré
-
-3. **Format des dates** : Utilisez `YYYY-MM-DD` (ex: `2025-11-15`)
-4. **Format des heures** : Utilisez `HH:MM` (ex: `10:30`)
-
-## 🐛 Dépannage
-
-### Erreur : "command not found: mvn"
-```bash
-brew install maven
-```
-
-### Erreur : "MongoDB connection failed"
-- Vérifiez que MongoDB est démarré (local) ou que l'URI Atlas est correcte
-- Vérifiez les paramètres dans `application.properties`
-
-### Erreur de compilation avec Lombok
-- Assurez-vous d'utiliser Java 17 : `export JAVA_HOME=$(/usr/libexec/java_home -v 17)`
-- Recompilez : `mvn clean compile`
-
-### Port 8080 déjà utilisé
-- Modifiez `server.port` dans `application.properties`
-- Ou arrêtez l'application utilisant le port 8080
-
-## 📚 Documentation Complète
-
-Consultez le fichier `README.md` pour la documentation complète et `EXAMPLES.md` pour plus d'exemples d'utilisation de l'API.
-

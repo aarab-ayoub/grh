@@ -136,8 +136,9 @@ public class AppointmentController {
      */
     @GetMapping
     public ResponseEntity<List<Appointment>> listerTousLesRendezVous() {
-        // Note: Cette méthode n'existe pas encore dans le service, on peut l'ajouter si nécessaire
-        return ResponseEntity.ok(List.of());
+        // Retourner tous les rendez-vous via le service (si implémenté)
+        List<Appointment> appointments = appointmentService.listerTousLesRendezVous();
+        return ResponseEntity.ok(appointments);
     }
 }
 
