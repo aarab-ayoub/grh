@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">Rapports et Statistiques</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-indigo-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-hospital text-2xl"></i>
+                    <h1 class="text-2xl font-bold">GRH</h1>
+                </div>
+                <div class="flex space-x-4">
+                    <a href="/" class="hover:text-indigo-200 px-3 py-2 rounded">Accueil</a>
+                    <a href="/patients" class="hover:text-indigo-200 px-3 py-2 rounded">Patients</a>
+                    <a href="/doctors" class="hover:text-indigo-200 px-3 py-2 rounded">Médecins</a>
+                    <a href="/appointments" class="hover:text-indigo-200 px-3 py-2 rounded">Rendez-vous</a>
+                    <a href="/reports" class="bg-indigo-700 px-3 py-2 rounded">Rapports</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">
+            <i class="fas fa-chart-bar text-indigo-600 mr-2"></i>
+            Rapports et Statistiques
+        </h2>
+
+        <!-- Patients Fréquents -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h3 class="text-xl font-semibold mb-4">
+                <i class="fas fa-users text-indigo-600 mr-2"></i>
+                Patients avec Visites Récentes Multiples
+            </h3>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Période (jours)</label>
+                <input type="number" id="daysInput" value="30" min="1" class="border rounded px-3 py-2 w-32">
+                <label class="block text-sm font-medium text-gray-700 mb-2 mt-4">Nombre minimum de visites</label>
+                <input type="number" id="minVisitsInput" value="2" min="1" class="border rounded px-3 py-2 w-32">
+                <button onclick="loadFrequentPatients()" class="ml-4 bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">
+                    <i class="fas fa-search mr-2"></i>Rechercher
+                </button>
+            </div>
+            <div id="frequentPatientsList" class="space-y-2">
+                <!-- Les résultats seront chargés ici -->
+            </div>
+        </div>
+
+        <!-- Autres Rapports -->
+        <div class="grid md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold mb-4">
+                    <i class="fas fa-calendar-day text-blue-600 mr-2"></i>
+                    Rendez-vous par Jour
+                </h3>
+                <div class="mb-4">
+                    <input type="date" id="dateInput" class="border rounded px-3 py-2 w-full">
+                    <button onclick="loadDayAppointments()" class="mt-2 w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                        Voir les rendez-vous
+                    </button>
+                </div>
+                <div id="dayAppointments" class="text-sm text-gray-600">
+                    Sélectionnez une date
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold mb-4">
+                    <i class="fas fa-user-md text-green-600 mr-2"></i>
+                    Statistiques par Médecin
+                </h3>
+                <div class="mb-4">
+                    <input type="text" id="doctorIdInput" placeholder="ID Médecin (ex: D2001)" class="border rounded px-3 py-2 w-full">
+                    <button onclick="loadDoctorStats()" class="mt-2 w-full bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                        Voir les statistiques
+                    </button>
+                </div>
+                <div id="doctorStats" class="text-sm text-gray-600">
+                    Entrez un ID de médecin
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadFrequentPatients() {
+            const days = document.getElementById('daysInput').value;
+            const minVisits = document.getElementById('minVisitsInput').value;
+            const container = document.getElementById('frequentPatientsList');
+            
+            try {
+                const response = await fetch(`/api/reports/patients-frequents?days=${days}&minVisits=${minVisits}`);
+                const data = await response.json();
+                
+                if (Object.keys(data).length === 0) {
+                    container.innerHTML = '<p class="text-gray-500">Aucun patient trouvé avec ces critères.</p>';
+                    return;
+                }
+                
+                let html = '<div class="overflow-x-auto"><table class="min-w-full divide-y divide-gray-200"><thead class="bg-gray-100"><tr><th class="px-4 py-2 text-left">ID Patient</th><th class="px-4 py-2 text-left">Nombre de Visites</th></tr></thead><tbody>';
+                
+                for (const [patientId, count] of Object.entries(data)) {
+                    html += `<tr class="hover:bg-gray-50"><td class="px-4 py-2">${patientId}</td><td class="px-4 py-2 font-semibold">${count}</td></tr>`;
+                }
+                
+                html += '</tbody></table></div>';
+                container.innerHTML = html;
+            } catch (error) {
+                container.innerHTML = '<p class="text-red-500">Erreur: ' + error.message + '</p>';
+            }
+        }
+        
+        async function loadDayAppointments() {
+            const date = document.getElementById('dateInput').value;
+            const container = document.getElementById('dayAppointments');
+            
+            if (!date) {
+                container.innerHTML = '<p class="text-red-500">Veuillez sélectionner une date</p>';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/reports/rendez-vous-jour?date=${date}`);
+                const appointments = await response.json();
+                
+                if (appointments.length === 0) {
+                    container.innerHTML = '<p class="text-gray-500">Aucun rendez-vous pour cette date.</p>';
+                    return;
+                }
+                
+                let html = `<p class="font-semibold mb-2">${appointments.length} rendez-vous trouvé(s):</p><ul class="list-disc list-inside space-y-1">`;
+                appointments.forEach(apt => {
+                    html += `<li>${apt.time} - Patient: ${apt.patientId} - Médecin: ${apt.doctorId}</li>`;
+                });
+                html += '</ul>';
+                container.innerHTML = html;
+            } catch (error) {
+                container.innerHTML = '<p class="text-red-500">Erreur: ' + error.message + '</p>';
+            }
+        }
+        
+        async function loadDoctorStats() {
+            const doctorId = document.getElementById('doctorIdInput').value;
+            const container = document.getElementById('doctorStats');
+            
+            if (!doctorId) {
+                container.innerHTML = '<p class="text-red-500">Veuillez entrer un ID de médecin</p>';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/reports/count/medecin/${doctorId}`);
+                const data = await response.json();
+                
+                container.innerHTML = `<p class="font-semibold">Total de rendez-vous: <span class="text-green-600">${data.totalAppointments}</span></p>`;
+            } catch (error) {
+                container.innerHTML = '<p class="text-red-500">Erreur: ' + error.message + '</p>';
+            }
+        }
+        
+        // Charger les patients fréquents au chargement de la page
+        window.onload = function() {
+            loadFrequentPatients();
+            // Définir la date d'aujourd'hui par défaut
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('dateInput').value = today;
+        };
+    </script>
+</body>
+</html>
+

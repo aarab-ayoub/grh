@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">Gestion des Médecins</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-green-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-hospital text-2xl"></i>
+                    <h1 class="text-2xl font-bold">GRH</h1>
+                </div>
+                <div class="flex space-x-4">
+                    <a href="/" class="hover:text-green-200 px-3 py-2 rounded">Accueil</a>
+                    <a href="/patients" class="hover:text-green-200 px-3 py-2 rounded">Patients</a>
+                    <a href="/doctors" class="bg-green-700 px-3 py-2 rounded">Médecins</a>
+                    <a href="/appointments" class="hover:text-green-200 px-3 py-2 rounded">Rendez-vous</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-bold text-gray-800">
+                <i class="fas fa-user-md text-green-600 mr-2"></i>
+                Gestion des Médecins
+            </h2>
+            <div class="flex space-x-3">
+                <div class="flex space-x-2">
+                    <input type="text" id="searchNameInput" placeholder="Rechercher par nom..." 
+                           class="border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    <input type="text" id="searchSpecializationInput" placeholder="Rechercher par spécialité..." 
+                           class="border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    <button onclick="searchDoctors()" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <button onclick="openModal()" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition">
+                    <i class="fas fa-plus mr-2"></i>Nouveau Médecin
+                </button>
+            </div>
+        </div>
+
+        <!-- Doctors Grid -->
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div th:each="doctor : ${doctors}" class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition">
+                <div class="flex items-center mb-4">
+                    <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mr-4">
+                        <i class="fas fa-user-md text-green-600 text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold" th:text="${doctor.name}"></h3>
+                        <p class="text-sm text-gray-600" th:text="${doctor.specialization}"></p>
+                    </div>
+                </div>
+                <div class="space-y-2 mb-4">
+                    <p class="text-sm"><i class="fas fa-id-badge text-gray-400 mr-2"></i><span th:text="${doctor.doctorId}"></span></p>
+                    <p class="text-sm"><i class="fas fa-envelope text-gray-400 mr-2"></i><span th:text="${doctor.email}"></span></p>
+                    <p class="text-sm"><i class="fas fa-phone text-gray-400 mr-2"></i><span th:text="${doctor.phone}"></span></p>
+                    <p class="text-sm"><i class="fas fa-calendar text-gray-400 mr-2"></i>
+                        <span th:each="day, iterStat : ${doctor.workingDays}" th:text="${day}">
+                            <span th:if="${!iterStat.last}">, </span>
+                        </span>
+                    </p>
+                </div>
+                <div class="flex space-x-2">
+                    <button th:data-doctor-id="${doctor.doctorId}" onclick="editDoctor(this.dataset.doctorId)" class="flex-1 bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 text-sm">
+                        <i class="fas fa-edit mr-1"></i>Modifier
+                    </button>
+                    <button th:data-doctor-id="${doctor.doctorId}" onclick="deleteDoctor(this.dataset.doctorId)" class="flex-1 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm">
+                        <i class="fas fa-trash mr-1"></i>Supprimer
+                    </button>
+                </div>
+            </div>
+            <div th:if="${#lists.isEmpty(doctors)}" class="col-span-full text-center py-12 text-gray-500">
+                <i class="fas fa-user-md text-6xl mb-4"></i>
+                <p>Aucun médecin enregistré</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal pour ajouter un médecin -->
+    <div id="doctorModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-900">Nouveau Médecin</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="doctorForm" onsubmit="addDoctor(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">ID Médecin</label>
+                        <input type="text" name="doctorId" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Nom</label>
+                        <input type="text" name="name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Spécialité</label>
+                        <input type="text" name="specialization" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Email</label>
+                        <input type="email" name="email" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Téléphone</label>
+                        <input type="text" name="phone" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Jours de travail (séparés par des virgules)</label>
+                        <input type="text" name="workingDays" placeholder="Lundi, Mardi, Jeudi" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500">
+                        <p class="text-xs text-gray-500 mt-1">Ex: Lundi, Mardi, Jeudi</p>
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400">Annuler</button>
+                    <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">Ajouter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentDoctorId = null;
+        
+        function searchDoctors() {
+            const name = document.getElementById('searchNameInput').value;
+            const specialization = document.getElementById('searchSpecializationInput').value;
+            
+            let url = '/doctors/search?';
+            if (specialization) {
+                url += `specialization=${encodeURIComponent(specialization)}`;
+            } else if (name) {
+                url += `name=${encodeURIComponent(name)}`;
+            } else {
+                window.location.href = '/doctors';
+                return;
+            }
+            window.location.href = url;
+        }
+        
+        function openModal(doctorId = null) {
+            currentDoctorId = doctorId;
+            const modal = document.getElementById('doctorModal');
+            const form = document.getElementById('doctorForm');
+            
+            if (!doctorId) {
+                form.reset();
+                form.doctorId.disabled = false;
+                modal.querySelector('h3').textContent = 'Nouveau Médecin';
+                form.querySelector('button[type="submit"]').textContent = 'Ajouter';
+            }
+            
+            modal.classList.remove('hidden');
+        }
+        
+        function closeModal() {
+            document.getElementById('doctorModal').classList.add('hidden');
+            currentDoctorId = null;
+        }
+        
+        async function addDoctor(event) {
+            event.preventDefault();
+            const formData = new FormData(event.target);
+            const data = Object.fromEntries(formData);
+            
+            // Convertir les jours de travail en tableau
+            if (data.workingDays) {
+                data.workingDays = data.workingDays.split(',').map(day => day.trim()).filter(day => day.length > 0);
+            }
+            
+            try {
+                let response;
+                if (currentDoctorId) {
+                    response = await fetch(`/doctors/${currentDoctorId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    response = await fetch('/doctors/add', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data)
+                    });
+                }
+                
+                if (response.ok) {
+                    alert(currentDoctorId ? 'Médecin modifié avec succès!' : 'Médecin ajouté avec succès!');
+                    closeModal();
+                    location.reload();
+                } else {
+                    const error = await response.text();
+                    alert('Erreur: ' + error);
+                }
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        }
+        
+        async function deleteDoctor(doctorId) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer ce médecin?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/doctors/${doctorId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    alert('Médecin supprimé avec succès!');
+                    location.reload();
+                } else {
+                    const error = await response.text();
+                    alert('Erreur: ' + error);
+                }
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        }
+        
+        async function editDoctor(doctorId) {
+            currentDoctorId = doctorId;
+            
+            try {
+                const response = await fetch(`/api/doctors/${doctorId}`);
+                if (!response.ok) {
+                    alert('Erreur lors du chargement du médecin');
+                    return;
+                }
+                
+                const doctor = await response.json();
+                const form = document.getElementById('doctorForm');
+                const modal = document.getElementById('doctorModal');
+                
+                form.doctorId.value = doctor.doctorId;
+                form.name.value = doctor.name || '';
+                form.specialization.value = doctor.specialization || '';
+                form.email.value = doctor.email || '';
+                form.phone.value = doctor.phone || '';
+                form.workingDays.value = doctor.workingDays ? doctor.workingDays.join(', ') : '';
+                
+                form.doctorId.disabled = true;
+                modal.querySelector('h3').textContent = 'Modifier le Médecin';
+                form.querySelector('button[type="submit"]').textContent = 'Modifier';
+                modal.classList.remove('hidden');
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
+

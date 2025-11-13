@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">Gestion des Rendez-vous</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-purple-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-hospital text-2xl"></i>
+                    <h1 class="text-2xl font-bold">GRH</h1>
+                </div>
+                <div class="flex space-x-4">
+                    <a href="/" class="hover:text-purple-200 px-3 py-2 rounded">Accueil</a>
+                    <a href="/patients" class="hover:text-purple-200 px-3 py-2 rounded">Patients</a>
+                    <a href="/doctors" class="hover:text-purple-200 px-3 py-2 rounded">Médecins</a>
+                    <a href="/appointments" class="bg-purple-700 px-3 py-2 rounded">Rendez-vous</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-bold text-gray-800">
+                <i class="fas fa-calendar-check text-purple-600 mr-2"></i>
+                Gestion des Rendez-vous
+            </h2>
+                <div class="flex space-x-3">
+                <input type="date" id="dateFilter" th:value="${selectedDate != null ? selectedDate : #dates.format(#dates.createToday(), 'yyyy-MM-dd')}" 
+                       onchange="filterByDate()" class="border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <button onclick="openModal()" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition">
+                    <i class="fas fa-plus mr-2"></i>Nouveau Rendez-vous
+                </button>
+            </div>
+        </div>
+
+        <!-- Appointments List -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Patient</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Médecin</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Heure</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Statut</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <tr th:each="appointment : ${appointments}" class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900" th:text="${appointment.appointmentId}"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700" th:text="${appointment.patientId}"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700" th:text="${appointment.doctorId}"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700" th:text="${appointment.date}"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700" th:text="${appointment.time}"></td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span th:if="${appointment.status == 'Planifié'}" class="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800" th:text="${appointment.status}"></span>
+                            <span th:if="${appointment.status == 'Terminé'}" class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800" th:text="${appointment.status}"></span>
+                            <span th:if="${appointment.status == 'Annulé'}" class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800" th:text="${appointment.status}"></span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            <button th:data-appointment-id="${appointment.appointmentId}" onclick="editAppointment(this.dataset.appointmentId)" class="text-purple-600 hover:text-purple-800 mr-3">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button th:data-appointment-id="${appointment.appointmentId}" onclick="cancelAppointment(this.dataset.appointmentId)" class="text-red-600 hover:text-red-800">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(appointments)}">
+                        <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                            Aucun rendez-vous enregistré
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal pour ajouter un rendez-vous -->
+    <div id="appointmentModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-900">Nouveau Rendez-vous</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="appointmentForm" onsubmit="addAppointment(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">ID Rendez-vous</label>
+                        <input type="text" name="appointmentId" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Patient</label>
+                        <select name="patientId" id="patientSelect" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500">
+                            <option value="">Sélectionner un patient</option>
+                            <option th:each="patient : ${patients}" th:value="${patient.patientId}" th:text="${patient.name + ' (' + patient.patientId + ')'}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Médecin</label>
+                        <select name="doctorId" id="doctorSelect" required onchange="loadAvailableSlots()" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500">
+                            <option value="">Sélectionner un médecin</option>
+                            <option th:each="doctor : ${doctors}" th:value="${doctor.doctorId}" th:text="${doctor.name + ' - ' + doctor.specialization}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Date (YYYY-MM-DD)</label>
+                        <input type="text" name="date" id="appointmentDate" required pattern="\d{4}-\d{2}-\d{2}" onchange="loadAvailableSlots()" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Heure</label>
+                        <select name="time" id="timeSelect" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500">
+                            <option value="">Sélectionner une heure</option>
+                        </select>
+                        <p id="slotsInfo" class="text-xs text-gray-500 mt-1"></p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Statut</label>
+                        <select name="status" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500">
+                            <option value="Planifié">Planifié</option>
+                            <option value="Terminé">Terminé</option>
+                            <option value="Annulé">Annulé</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Remarques</label>
+                        <textarea name="remarks" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500"></textarea>
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400">Annuler</button>
+                    <button type="submit" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700">Réserver</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openModal() {
+            currentAppointmentId = null;
+            const modal = document.getElementById('appointmentModal');
+            const form = document.getElementById('appointmentForm');
+            
+            form.reset();
+            form.appointmentId.disabled = false;
+            modal.querySelector('h3').textContent = 'Nouveau Rendez-vous';
+            form.querySelector('button[type="submit"]').textContent = 'Réserver';
+            
+            // Définir la date par défaut à aujourd'hui
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('appointmentDate').value = today;
+            
+            modal.classList.remove('hidden');
+        }
+        
+        function closeModal() {
+            document.getElementById('appointmentModal').classList.add('hidden');
+            currentAppointmentId = null;
+        }
+        
+        async function loadAvailableSlots() {
+            const doctorId = document.getElementById('doctorSelect').value;
+            const date = document.getElementById('appointmentDate').value;
+            const timeSelect = document.getElementById('timeSelect');
+            const slotsInfo = document.getElementById('slotsInfo');
+            
+            if (!doctorId || !date) {
+                timeSelect.innerHTML = '<option value="">Sélectionner un médecin et une date</option>';
+                slotsInfo.textContent = '';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/appointments/available-slots?doctorId=${doctorId}&date=${date}`);
+                const slots = await response.json();
+                
+                timeSelect.innerHTML = '<option value="">Sélectionner une heure</option>';
+                
+                if (slots.length === 0) {
+                    slotsInfo.textContent = 'Aucun créneau disponible pour cette date';
+                    slotsInfo.className = 'text-xs text-red-500 mt-1';
+                } else {
+                    slots.forEach(slot => {
+                        const option = document.createElement('option');
+                        option.value = slot;
+                        option.textContent = slot;
+                        timeSelect.appendChild(option);
+                    });
+                    slotsInfo.textContent = `${slots.length} créneau(x) disponible(s)`;
+                    slotsInfo.className = 'text-xs text-green-500 mt-1';
+                }
+            } catch (error) {
+                slotsInfo.textContent = 'Erreur lors du chargement des créneaux';
+                slotsInfo.className = 'text-xs text-red-500 mt-1';
+            }
+        }
+        
+        let currentAppointmentId = null;
+        
+        function filterByDate() {
+            const date = document.getElementById('dateFilter').value;
+            if (date) {
+                window.location.href = `/appointments?date=${date}`;
+            }
+        }
+        
+        async function addAppointment(event) {
+            event.preventDefault();
+            const formData = new FormData(event.target);
+            const data = Object.fromEntries(formData);
+            
+            try {
+                let response;
+                if (currentAppointmentId) {
+                    // Modification
+                    response = await fetch(`/appointments/${currentAppointmentId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    // Ajout
+                    response = await fetch('/appointments/add', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data)
+                    });
+                }
+                
+                if (response.ok) {
+                    alert(currentAppointmentId ? 'Rendez-vous modifié avec succès!' : 'Rendez-vous réservé avec succès!');
+                    closeModal();
+                    location.reload();
+                } else {
+                    const error = await response.text();
+                    alert('Erreur: ' + error);
+                }
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        }
+        
+        async function cancelAppointment(appointmentId) {
+            if (!confirm('Êtes-vous sûr de vouloir annuler ce rendez-vous?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/appointments/${appointmentId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    alert('Rendez-vous annulé avec succès!');
+                    location.reload();
+                } else {
+                    const error = await response.text();
+                    alert('Erreur: ' + error);
+                }
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        }
+        
+        async function editAppointment(appointmentId) {
+            currentAppointmentId = appointmentId;
+            
+            // Charger les données du rendez-vous
+            try {
+                const response = await fetch(`/api/appointments/${appointmentId}`);
+                if (!response.ok) {
+                    alert('Erreur lors du chargement du rendez-vous');
+                    return;
+                }
+                
+                const appointment = await response.json();
+                const form = document.getElementById('appointmentForm');
+                const modal = document.getElementById('appointmentModal');
+                
+                form.appointmentId.value = appointment.appointmentId;
+                form.patientId.value = appointment.patientId;
+                form.doctorId.value = appointment.doctorId;
+                form.date.value = appointment.date;
+                form.time.value = appointment.time;
+                form.status.value = appointment.status;
+                form.remarks.value = appointment.remarks || '';
+                
+                form.appointmentId.disabled = true;
+                modal.querySelector('h3').textContent = 'Modifier le Rendez-vous';
+                form.querySelector('button[type="submit"]').textContent = 'Modifier';
+                
+                // Charger les créneaux disponibles
+                loadAvailableSlots();
+                
+                modal.classList.remove('hidden');
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
+

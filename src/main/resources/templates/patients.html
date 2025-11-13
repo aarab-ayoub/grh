@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">Gestion des Patients</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-hospital text-2xl"></i>
+                    <h1 class="text-2xl font-bold">GRH</h1>
+                </div>
+                <div class="flex space-x-4">
+                    <a href="/" class="hover:text-blue-200 px-3 py-2 rounded">Accueil</a>
+                    <a href="/patients" class="bg-blue-700 px-3 py-2 rounded">Patients</a>
+                    <a href="/doctors" class="hover:text-blue-200 px-3 py-2 rounded">Médecins</a>
+                    <a href="/appointments" class="hover:text-blue-200 px-3 py-2 rounded">Rendez-vous</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-bold text-gray-800">
+                <i class="fas fa-users text-blue-600 mr-2"></i>
+                Gestion des Patients
+            </h2>
+            <div class="flex space-x-3">
+                <div class="relative">
+                    <input type="text" id="searchInput" placeholder="Rechercher par nom..." 
+                           class="border rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <i class="fas fa-search absolute right-3 top-3 text-gray-400"></i>
+                </div>
+                <button onclick="openModal()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition">
+                    <i class="fas fa-plus mr-2"></i>Nouveau Patient
+                </button>
+            </div>
+        </div>
+
+        <!-- Patients Table -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Nom</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Date de naissance</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Sexe</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Téléphone</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Email</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <tr th:each="patient : ${patients}" class="hover:bg-gray-50" th:data-address="${patient.address}">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900" th:text="${patient.patientId}"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700" th:text="${patient.name}"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700" th:text="${patient.dob}"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700" th:text="${patient.gender}"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700" th:text="${patient.phone}"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700" th:text="${patient.email}"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            <button th:data-patient-id="${patient.patientId}" onclick="editPatient(this.dataset.patientId)" class="text-blue-600 hover:text-blue-800 mr-3">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button th:data-patient-id="${patient.patientId}" onclick="deletePatient(this.dataset.patientId)" class="text-red-600 hover:text-red-800">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(patients)}">
+                        <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                            Aucun patient enregistré
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal pour ajouter un patient -->
+    <div id="patientModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-900">Nouveau Patient</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="patientForm" onsubmit="addPatient(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">ID Patient</label>
+                        <input type="text" name="patientId" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Nom complet</label>
+                        <input type="text" name="name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Date de naissance (YYYY-MM-DD)</label>
+                        <input type="text" name="dob" required pattern="\d{4}-\d{2}-\d{2}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Sexe</label>
+                        <select name="gender" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value="Homme">Homme</option>
+                            <option value="Femme">Femme</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Téléphone</label>
+                        <input type="text" name="phone" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Email</label>
+                        <input type="email" name="email" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Adresse</label>
+                        <input type="text" name="address" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400">Annuler</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Ajouter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentPatientId = null;
+        
+        // Recherche
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const searchTerm = this.value;
+                if (searchTerm) {
+                    window.location.href = `/patients/search?name=${encodeURIComponent(searchTerm)}`;
+                } else {
+                    window.location.href = '/patients';
+                }
+            }
+        });
+        
+        function openModal(patientId = null) {
+            currentPatientId = patientId;
+            const modal = document.getElementById('patientModal');
+            const form = document.getElementById('patientForm');
+            
+            if (patientId) {
+                // Mode édition - charger les données
+                const row = event.target.closest('tr');
+                const cells = row.querySelectorAll('td');
+                form.patientId.value = cells[0].textContent;
+                form.name.value = cells[1].textContent;
+                form.dob.value = cells[2].textContent;
+                form.gender.value = cells[3].textContent;
+                form.phone.value = cells[4].textContent;
+                form.email.value = cells[5].textContent;
+                form.address.value = row.dataset.address || '';
+                form.patientId.disabled = true;
+                modal.querySelector('h3').textContent = 'Modifier le Patient';
+                form.querySelector('button[type="submit"]').textContent = 'Modifier';
+            } else {
+                // Mode ajout
+                form.reset();
+                form.patientId.disabled = false;
+                modal.querySelector('h3').textContent = 'Nouveau Patient';
+                form.querySelector('button[type="submit"]').textContent = 'Ajouter';
+            }
+            
+            modal.classList.remove('hidden');
+        }
+        
+        function closeModal() {
+            document.getElementById('patientModal').classList.add('hidden');
+            currentPatientId = null;
+        }
+        
+        async function addPatient(event) {
+            event.preventDefault();
+            const formData = new FormData(event.target);
+            const data = Object.fromEntries(formData);
+            
+            try {
+                let response;
+                if (currentPatientId) {
+                    // Modification
+                    response = await fetch(`/patients/${currentPatientId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    // Ajout
+                    response = await fetch('/patients/add', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data)
+                    });
+                }
+                
+                if (response.ok) {
+                    alert(currentPatientId ? 'Patient modifié avec succès!' : 'Patient ajouté avec succès!');
+                    closeModal();
+                    location.reload();
+                } else {
+                    const error = await response.text();
+                    alert('Erreur: ' + error);
+                }
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        }
+        
+        async function deletePatient(patientId) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer ce patient?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/patients/${patientId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    alert('Patient supprimé avec succès!');
+                    location.reload();
+                } else {
+                    const error = await response.text();
+                    alert('Erreur: ' + error);
+                }
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        }
+        
+        async function editPatient(patientId) {
+            currentPatientId = patientId;
+            
+            try {
+                const response = await fetch(`/api/patients/${patientId}`);
+                if (!response.ok) {
+                    alert('Erreur lors du chargement du patient');
+                    return;
+                }
+                
+                const patient = await response.json();
+                const form = document.getElementById('patientForm');
+                const modal = document.getElementById('patientModal');
+                
+                form.patientId.value = patient.patientId;
+                form.name.value = patient.name || '';
+                form.dob.value = patient.dob || '';
+                form.gender.value = patient.gender || '';
+                form.phone.value = patient.phone || '';
+                form.email.value = patient.email || '';
+                form.address.value = patient.address || '';
+                form.patientId.disabled = true;
+                
+                modal.querySelector('h3').textContent = 'Modifier le Patient';
+                form.querySelector('button[type="submit"]').textContent = 'Modifier';
+                modal.classList.remove('hidden');
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">GRH - Gestionnaire de Rendez-vous Hospitaliers</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-hospital text-2xl"></i>
+                    <h1 class="text-2xl font-bold">GRH</h1>
+                </div>
+                <div class="flex space-x-4">
+                    <a href="/" class="hover:text-blue-200 px-3 py-2 rounded">Accueil</a>
+                    <a href="/patients" class="hover:text-blue-200 px-3 py-2 rounded">Patients</a>
+                    <a href="/doctors" class="hover:text-blue-200 px-3 py-2 rounded">Médecins</a>
+                    <a href="/appointments" class="hover:text-blue-200 px-3 py-2 rounded">Rendez-vous</a>
+                    <a href="/reports" class="hover:text-blue-200 px-3 py-2 rounded">Rapports</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="container mx-auto px-4 py-12">
+        <div class="text-center mb-12">
+            <h2 class="text-4xl font-bold text-gray-800 mb-4">
+                Gestionnaire de Rendez-vous Hospitaliers
+            </h2>
+            <p class="text-xl text-gray-600">
+                Système complet de gestion des rendez-vous médicaux
+            </p>
+        </div>
+
+        <!-- Cards -->
+        <div class="grid md:grid-cols-3 gap-6 mb-12">
+            <!-- Patients Card -->
+            <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow">
+                <div class="flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4">
+                    <i class="fas fa-users text-blue-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-2">Gestion des Patients</h3>
+                <p class="text-gray-600 mb-4">Créez, modifiez et gérez les informations des patients</p>
+                <a href="/patients" class="inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                    Accéder <i class="fas fa-arrow-right ml-2"></i>
+                </a>
+            </div>
+
+            <!-- Doctors Card -->
+            <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow">
+                <div class="flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
+                    <i class="fas fa-user-md text-green-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-2">Gestion des Médecins</h3>
+                <p class="text-gray-600 mb-4">Administrez les médecins et leurs spécialités</p>
+                <a href="/doctors" class="inline-block bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition">
+                    Accéder <i class="fas fa-arrow-right ml-2"></i>
+                </a>
+            </div>
+
+            <!-- Appointments Card -->
+            <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow">
+                <div class="flex items-center justify-center w-16 h-16 bg-purple-100 rounded-full mb-4">
+                    <i class="fas fa-calendar-check text-purple-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-2">Gestion des Rendez-vous</h3>
+                <p class="text-gray-600 mb-4">Réservez et gérez les rendez-vous médicaux</p>
+                <a href="/appointments" class="inline-block bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 transition">
+                    Accéder <i class="fas fa-arrow-right ml-2"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- API Info -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h3 class="text-2xl font-semibold mb-4">
+                <i class="fas fa-code text-blue-600 mr-2"></i>
+                API REST
+            </h3>
+            <p class="text-gray-600 mb-4">
+                L'application expose également une API REST complète pour l'intégration avec d'autres systèmes.
+            </p>
+            <div class="bg-gray-100 rounded p-4 font-mono text-sm">
+                <p class="mb-2"><strong>Base URL:</strong> http://localhost:8080/api</p>
+                <p class="mb-2"><strong>Patients:</strong> GET /api/patients</p>
+                <p class="mb-2"><strong>Médecins:</strong> GET /api/doctors</p>
+                <p class="mb-2"><strong>Rendez-vous:</strong> GET /api/appointments</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-6 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2025 GRH - Gestionnaire de Rendez-vous Hospitaliers. Tous droits réservés.</p>
+        </div>
+    </footer>
+</body>
+</html>
+
