@@ -205,10 +205,20 @@ public class WebController {
     
     @GetMapping("/reports")
     public String reports(Model model) {
-        Map<String, Long> frequentPatients = appointmentService.identifierPatientsFrequents();
-        model.addAttribute("frequentPatients", frequentPatients);
         model.addAttribute("title", "Rapports et Statistiques");
         return "reports";
+    }
+    
+    @GetMapping("/doctor-dashboard")
+    public String doctorDashboard(Model model) {
+        model.addAttribute("title", "Tableau de Bord Médecin");
+        return "doctor-dashboard";
+    }
+    
+    @GetMapping("/patient-portal")
+    public String patientPortal(Model model) {
+        model.addAttribute("title", "Portail Patient");
+        return "patient-portal";
     }
 }
 

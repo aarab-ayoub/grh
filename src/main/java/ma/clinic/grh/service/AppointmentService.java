@@ -29,6 +29,9 @@ public class AppointmentService {
     @Autowired
     private DoctorService doctorService;
     
+    @Autowired
+    private NotificationService notificationService;
+    
     // Créneaux horaires disponibles (peut être configuré)
     private static final String[] TIME_SLOTS = {
         "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
@@ -73,7 +76,20 @@ public class AppointmentService {
             appointment.setStatus("Planifié");
         }
         
-        return appointmentRepository.save(appointment);
+        Appointment savedAppointment = appointmentRepository.save(appointment);
+        
+        // Envoyer notification de confirmation
+        try {
+            Patient patient = patientService.rechercherPatientParId(appointment.getPatientId()).orElse(null);
+            if (patient != null && doctor != null) {
+                notificationService.envoyerConfirmationRendezVous(savedAppointment, patient, doctor);
+            }
+        } catch (Exception e) {
+            // Log error but don't fail the appointment creation
+            System.err.println("Erreur lors de l'envoi de la notification: " + e.getMessage());
+        }
+        
+        return savedAppointment;
     }
     
     /**
@@ -99,7 +115,20 @@ public class AppointmentService {
         appointment.setStatus(appointmentDetails.getStatus());
         appointment.setRemarks(appointmentDetails.getRemarks());
         
-        return appointmentRepository.save(appointment);
+        Appointment savedAppointment = appointmentRepository.save(appointment);
+        
+        // Envoyer notification de modification
+        try {
+            Patient patient = patientService.rechercherPatientParId(appointment.getPatientId()).orElse(null);
+            Doctor doctor = doctorService.rechercherMedecinParId(appointment.getDoctorId()).orElse(null);
+            if (patient != null && doctor != null) {
+                notificationService.envoyerModificationRendezVous(savedAppointment, patient, doctor);
+            }
+        } catch (Exception e) {
+            System.err.println("Erreur lors de l'envoi de la notification: " + e.getMessage());
+        }
+        
+        return savedAppointment;
     }
     
     /**
@@ -111,6 +140,17 @@ public class AppointmentService {
         
         appointment.setStatus("Annulé");
         appointmentRepository.save(appointment);
+        
+        // Envoyer notification d'annulation
+        try {
+            Patient patient = patientService.rechercherPatientParId(appointment.getPatientId()).orElse(null);
+            Doctor doctor = doctorService.rechercherMedecinParId(appointment.getDoctorId()).orElse(null);
+            if (patient != null && doctor != null) {
+                notificationService.envoyerAnnulationRendezVous(appointment, patient, doctor);
+            }
+        } catch (Exception e) {
+            System.err.println("Erreur lors de l'envoi de la notification: " + e.getMessage());
+        }
     }
     
     /**
