@@ -22,6 +22,8 @@
                     <a href="/doctors" class="hover:text-indigo-200 px-3 py-2 rounded">Médecins</a>
                     <a href="/appointments" class="hover:text-indigo-200 px-3 py-2 rounded">Rendez-vous</a>
                     <a href="/reports" class="bg-indigo-700 px-3 py-2 rounded">Rapports</a>
+                    <a href="/doctor-dashboard" class="hover:text-indigo-200 px-3 py-2 rounded">Dashboard Médecin</a>
+                    <a href="/patient-portal" class="hover:text-indigo-200 px-3 py-2 rounded">Portail Patient</a>
                 </div>
             </div>
         </div>
@@ -50,6 +52,29 @@
             </div>
             <div id="frequentPatientsList" class="space-y-2">
                 <!-- Les résultats seront chargés ici -->
+            </div>
+        </div>
+
+        <!-- Export Excel Section -->
+        <div class="bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg shadow-md p-6 mb-6">
+            <h3 class="text-xl font-semibold mb-4">
+                <i class="fas fa-file-excel mr-2"></i>
+                Exports Excel
+            </h3>
+            <p class="text-green-100 mb-4">Téléchargez les données au format Excel pour analyse externe</p>
+            <div class="grid md:grid-cols-3 gap-4">
+                <a href="/api/reports/export/appointments/excel" 
+                   class="bg-white text-green-700 px-4 py-3 rounded hover:bg-green-50 transition text-center font-semibold">
+                    <i class="fas fa-calendar-check mr-2"></i>Rendez-vous
+                </a>
+                <a href="/api/reports/export/patients/excel" 
+                   class="bg-white text-green-700 px-4 py-3 rounded hover:bg-green-50 transition text-center font-semibold">
+                    <i class="fas fa-users mr-2"></i>Patients
+                </a>
+                <a href="/api/reports/export/doctors/excel" 
+                   class="bg-white text-green-700 px-4 py-3 rounded hover:bg-green-50 transition text-center font-semibold">
+                    <i class="fas fa-user-md mr-2"></i>Médecins
+                </a>
             </div>
         </div>
 

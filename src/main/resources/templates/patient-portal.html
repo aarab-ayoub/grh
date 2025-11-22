@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portail Patient - GRH</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-hospital text-2xl"></i>
+                    <h1 class="text-2xl font-bold">GRH - Portail Patient</h1>
+                </div>
+                <div class="flex space-x-4">
+                    <a href="/" class="hover:text-blue-200 px-3 py-2 rounded">Accueil</a>
+                    <a href="/patients" class="hover:text-blue-200 px-3 py-2 rounded">Patients</a>
+                    <a href="/doctors" class="hover:text-blue-200 px-3 py-2 rounded">Médecins</a>
+                    <a href="/appointments" class="hover:text-blue-200 px-3 py-2 rounded">Rendez-vous</a>
+                    <a href="/reports" class="hover:text-blue-200 px-3 py-2 rounded">Rapports</a>
+                    <a href="/doctor-dashboard" class="hover:text-blue-200 px-3 py-2 rounded">Dashboard Médecin</a>
+                    <a href="/patient-portal" class="bg-blue-700 px-3 py-2 rounded">Portail Patient</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8">
+        <!-- Patient Login Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                <i class="fas fa-user text-blue-600 mr-2"></i>
+                Accédez à votre historique
+            </h2>
+            <div class="flex gap-4">
+                <select id="patientSelect" class="border rounded px-4 py-2 flex-1">
+                    <option value="">Sélectionnez votre profil patient...</option>
+                </select>
+                <button onclick="loadPatientHistory()" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
+                    <i class="fas fa-sign-in-alt mr-2"></i>Voir mon historique
+                </button>
+            </div>
+        </div>
+
+        <!-- Patient Portal Content (Hidden until patient is selected) -->
+        <div id="portalContent" class="hidden">
+            <!-- Welcome Section -->
+            <div class="bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-lg shadow-md p-6 mb-6">
+                <h3 class="text-2xl font-bold mb-2">
+                    <i class="fas fa-user-circle mr-2"></i>
+                    Bonjour, <span id="patientName"></span>
+                </h3>
+                <p class="text-blue-100" id="patientInfo"></p>
+            </div>
+
+            <!-- Statistics Cards -->
+            <div class="grid md:grid-cols-4 gap-6 mb-6">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm">Total</p>
+                            <p class="text-3xl font-bold text-blue-600" id="totalAppointments">0</p>
+                        </div>
+                        <div class="bg-blue-100 rounded-full p-3">
+                            <i class="fas fa-calendar text-blue-600 text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm">À venir</p>
+                            <p class="text-3xl font-bold text-teal-600" id="upcomingCount">0</p>
+                        </div>
+                        <div class="bg-teal-100 rounded-full p-3">
+                            <i class="fas fa-clock text-teal-600 text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm">Terminés</p>
+                            <p class="text-3xl font-bold text-green-600" id="completedCount">0</p>
+                        </div>
+                        <div class="bg-green-100 rounded-full p-3">
+                            <i class="fas fa-check-circle text-green-600 text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm">Annulés</p>
+                            <p class="text-3xl font-bold text-red-600" id="cancelledCount">0</p>
+                        </div>
+                        <div class="bg-red-100 rounded-full p-3">
+                            <i class="fas fa-times-circle text-red-600 text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prochains Rendez-vous -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-calendar-check text-teal-600 mr-2"></i>
+                    Mes prochains rendez-vous
+                </h3>
+                <div id="upcomingAppointments" class="space-y-3">
+                    <!-- Upcoming appointments will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Historique complet -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">
+                        <i class="fas fa-history text-blue-600 mr-2"></i>
+                        Historique complet de mes rendez-vous
+                    </h3>
+                    <div class="flex gap-2">
+                        <button onclick="filterHistory('all')" class="filter-btn bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300">
+                            Tous
+                        </button>
+                        <button onclick="filterHistory('Planifié')" class="filter-btn bg-teal-100 text-teal-700 px-4 py-2 rounded hover:bg-teal-200">
+                            Planifiés
+                        </button>
+                        <button onclick="filterHistory('Terminé')" class="filter-btn bg-green-100 text-green-700 px-4 py-2 rounded hover:bg-green-200">
+                            Terminés
+                        </button>
+                        <button onclick="filterHistory('Annulé')" class="filter-btn bg-red-100 text-red-700 px-4 py-2 rounded hover:bg-red-200">
+                            Annulés
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Search and Sort -->
+                <div class="mb-4 flex gap-4">
+                    <input type="text" id="searchInput" placeholder="Rechercher par médecin ou spécialité..." 
+                           class="border rounded px-4 py-2 flex-1"
+                           onkeyup="searchHistory()">
+                    <select id="sortSelect" class="border rounded px-4 py-2" onchange="sortHistory()">
+                        <option value="date-desc">Plus récents</option>
+                        <option value="date-asc">Plus anciens</option>
+                        <option value="doctor">Par médecin</option>
+                    </select>
+                </div>
+
+                <div id="appointmentHistory" class="space-y-3">
+                    <!-- History will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedPatientId = null;
+        let allAppointments = [];
+        let allDoctors = {};
+        let currentFilter = 'all';
+
+        // Load all patients on page load
+        window.onload = function() {
+            loadPatients();
+            loadDoctorsData();
+        };
+
+        async function loadPatients() {
+            try {
+                const response = await fetch('/api/patients');
+                const patients = await response.json();
+                const select = document.getElementById('patientSelect');
+                
+                patients.forEach(patient => {
+                    const option = document.createElement('option');
+                    option.value = patient.patientId;
+                    option.textContent = `${patient.name} - ${patient.patientId}`;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Erreur:', error);
+            }
+        }
+
+        async function loadDoctorsData() {
+            try {
+                const response = await fetch('/api/doctors');
+                const doctors = await response.json();
+                doctors.forEach(doctor => {
+                    allDoctors[doctor.doctorId] = doctor;
+                });
+            } catch (error) {
+                console.error('Erreur:', error);
+            }
+        }
+
+        async function loadPatientHistory() {
+            selectedPatientId = document.getElementById('patientSelect').value;
+            
+            if (!selectedPatientId) {
+                alert('Veuillez sélectionner un patient');
+                return;
+            }
+
+            try {
+                // Get patient details
+                const patientResponse = await fetch(`/api/patients/${selectedPatientId}`);
+                const patient = await patientResponse.json();
+                
+                document.getElementById('patientName').textContent = patient.name;
+                document.getElementById('patientInfo').textContent = 
+                    `${patient.email} • ${patient.phone} • ${patient.address}`;
+                
+                // Get all appointments for this patient
+                const appointmentsResponse = await fetch(`/api/appointments/patient/${selectedPatientId}`);
+                allAppointments = await appointmentsResponse.json();
+                
+                // Calculate statistics
+                calculateStatistics(allAppointments);
+                
+                // Load upcoming appointments
+                loadUpcomingAppointments(allAppointments);
+                
+                // Load full history
+                displayHistory(allAppointments);
+                
+                // Show portal
+                document.getElementById('portalContent').classList.remove('hidden');
+                
+            } catch (error) {
+                console.error('Erreur:', error);
+                alert('Erreur lors du chargement des données');
+            }
+        }
+
+        function calculateStatistics(appointments) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            let upcomingCount = 0;
+            let completedCount = 0;
+            let cancelledCount = 0;
+            
+            appointments.forEach(apt => {
+                const aptDate = new Date(apt.date);
+                
+                if (apt.status === 'Planifié' && aptDate >= today) {
+                    upcomingCount++;
+                } else if (apt.status === 'Terminé') {
+                    completedCount++;
+                } else if (apt.status === 'Annulé') {
+                    cancelledCount++;
+                }
+            });
+            
+            document.getElementById('totalAppointments').textContent = appointments.length;
+            document.getElementById('upcomingCount').textContent = upcomingCount;
+            document.getElementById('completedCount').textContent = completedCount;
+            document.getElementById('cancelledCount').textContent = cancelledCount;
+        }
+
+        function loadUpcomingAppointments(appointments) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const upcoming = appointments
+                .filter(apt => {
+                    const aptDate = new Date(apt.date);
+                    return apt.status === 'Planifié' && aptDate >= today;
+                })
+                .sort((a, b) => {
+                    const dateCompare = a.date.localeCompare(b.date);
+                    return dateCompare !== 0 ? dateCompare : a.time.localeCompare(b.time);
+                })
+                .slice(0, 5); // Show next 5 appointments
+            
+            const container = document.getElementById('upcomingAppointments');
+            
+            if (upcoming.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-4">Aucun rendez-vous à venir</p>';
+                return;
+            }
+            
+            container.innerHTML = upcoming.map(apt => {
+                const doctor = allDoctors[apt.doctorId] || {};
+                const aptDate = new Date(apt.date);
+                const isToday = aptDate.toDateString() === new Date().toDateString();
+                
+                return `
+                    <div class="border-l-4 border-teal-500 bg-gradient-to-r from-teal-50 to-white p-4 rounded shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span class="font-semibold text-gray-800">
+                                        <i class="far fa-calendar text-teal-600 mr-2"></i>${formatDate(apt.date)}
+                                    </span>
+                                    <span class="font-semibold text-teal-600">
+                                        <i class="far fa-clock mr-1"></i>${apt.time}
+                                    </span>
+                                    ${isToday ? '<span class="bg-red-500 text-white px-2 py-1 rounded text-xs font-bold animate-pulse">AUJOURD\'HUI</span>' : ''}
+                                </div>
+                                <p class="text-gray-700 font-medium">
+                                    <i class="fas fa-user-md text-blue-600 mr-2"></i>${doctor.name || apt.doctorId}
+                                </p>
+                                <p class="text-sm text-gray-600">
+                                    <i class="fas fa-stethoscope text-purple-600 mr-2"></i>${doctor.specialization || 'N/A'}
+                                </p>
+                                ${apt.remarks ? `<p class="text-sm text-gray-500 mt-2"><i class="fas fa-comment-dots text-gray-400 mr-2"></i>${apt.remarks}</p>` : ''}
+                            </div>
+                            <span class="px-3 py-1 rounded text-sm bg-teal-100 text-teal-800 font-medium">
+                                ${apt.status}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function displayHistory(appointments) {
+            const container = document.getElementById('appointmentHistory');
+            
+            if (appointments.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-8">Aucun rendez-vous dans l\'historique</p>';
+                return;
+            }
+            
+            container.innerHTML = appointments.map(apt => {
+                const doctor = allDoctors[apt.doctorId] || {};
+                const aptDate = new Date(apt.date);
+                const isPast = aptDate < new Date();
+                
+                return `
+                    <div class="appointment-item border rounded-lg p-4 hover:shadow-md transition-shadow ${apt.status === 'Annulé' ? 'opacity-60' : ''}" 
+                         data-status="${apt.status}" 
+                         data-doctor="${doctor.name || ''}" 
+                         data-specialty="${doctor.specialization || ''}"
+                         data-date="${apt.date}">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span class="font-semibold text-gray-800">
+                                        <i class="far fa-calendar text-blue-600 mr-2"></i>${formatDate(apt.date)}
+                                    </span>
+                                    <span class="font-medium text-gray-600">
+                                        <i class="far fa-clock mr-1"></i>${apt.time}
+                                    </span>
+                                </div>
+                                <p class="text-gray-700 font-medium mb-1">
+                                    <i class="fas fa-user-md text-blue-600 mr-2"></i>${doctor.name || apt.doctorId}
+                                </p>
+                                <p class="text-sm text-gray-600">
+                                    <i class="fas fa-stethoscope text-purple-600 mr-2"></i>${doctor.specialization || 'N/A'}
+                                </p>
+                                ${apt.remarks ? `<p class="text-sm text-gray-500 mt-2"><i class="fas fa-comment-dots text-gray-400 mr-2"></i>${apt.remarks}</p>` : ''}
+                            </div>
+                            <div class="text-right">
+                                <span class="px-3 py-1 rounded text-sm ${getStatusBadge(apt.status)} inline-block mb-2">
+                                    ${apt.status}
+                                </span>
+                                ${isPast ? '<p class="text-xs text-gray-400"><i class="fas fa-history mr-1"></i>Passé</p>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterHistory(status) {
+            currentFilter = status;
+            let filtered = allAppointments;
+            
+            if (status !== 'all') {
+                filtered = allAppointments.filter(apt => apt.status === status);
+            }
+            
+            displayHistory(filtered);
+        }
+
+        function searchHistory() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            let filtered = allAppointments;
+            if (currentFilter !== 'all') {
+                filtered = filtered.filter(apt => apt.status === currentFilter);
+            }
+            
+            if (searchTerm) {
+                filtered = filtered.filter(apt => {
+                    const doctor = allDoctors[apt.doctorId] || {};
+                    const doctorName = (doctor.name || '').toLowerCase();
+                    const specialty = (doctor.specialization || '').toLowerCase();
+                    return doctorName.includes(searchTerm) || specialty.includes(searchTerm);
+                });
+            }
+            
+            displayHistory(filtered);
+        }
+
+        function sortHistory() {
+            const sortBy = document.getElementById('sortSelect').value;
+            let sorted = [...allAppointments];
+            
+            if (sortBy === 'date-desc') {
+                sorted.sort((a, b) => {
+                    const dateCompare = b.date.localeCompare(a.date);
+                    return dateCompare !== 0 ? dateCompare : b.time.localeCompare(a.time);
+                });
+            } else if (sortBy === 'date-asc') {
+                sorted.sort((a, b) => {
+                    const dateCompare = a.date.localeCompare(b.date);
+                    return dateCompare !== 0 ? dateCompare : a.time.localeCompare(b.time);
+                });
+            } else if (sortBy === 'doctor') {
+                sorted.sort((a, b) => {
+                    const doctorA = allDoctors[a.doctorId]?.name || a.doctorId;
+                    const doctorB = allDoctors[b.doctorId]?.name || b.doctorId;
+                    return doctorA.localeCompare(doctorB);
+                });
+            }
+            
+            allAppointments = sorted;
+            searchHistory(); // Apply current search/filter
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('fr-FR', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+        }
+
+        function getStatusBadge(status) {
+            switch (status) {
+                case 'Planifié': return 'bg-teal-100 text-teal-800';
+                case 'Terminé': return 'bg-green-100 text-green-800';
+                case 'Annulé': return 'bg-red-100 text-red-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+    </script>
+</body>
+</html>

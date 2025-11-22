@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de Bord Médecin - GRH</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-teal-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-hospital text-2xl"></i>
+                    <h1 class="text-2xl font-bold">GRH - Tableau de Bord Médecin</h1>
+                </div>
+                <div class="flex space-x-4">
+                    <a href="/" class="hover:text-teal-200 px-3 py-2 rounded">Accueil</a>
+                    <a href="/patients" class="hover:text-teal-200 px-3 py-2 rounded">Patients</a>
+                    <a href="/doctors" class="hover:text-teal-200 px-3 py-2 rounded">Médecins</a>
+                    <a href="/appointments" class="hover:text-teal-200 px-3 py-2 rounded">Rendez-vous</a>
+                    <a href="/reports" class="hover:text-teal-200 px-3 py-2 rounded">Rapports</a>
+                    <a href="/doctor-dashboard" class="bg-teal-700 px-3 py-2 rounded">Dashboard Médecin</a>
+                    <a href="/patient-portal" class="hover:text-teal-200 px-3 py-2 rounded">Portail Patient</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8">
+        <!-- Sélection du Médecin -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                <i class="fas fa-user-md text-teal-600 mr-2"></i>
+                Sélectionnez votre profil
+            </h2>
+            <div class="flex gap-4">
+                <select id="doctorSelect" class="border rounded px-4 py-2 flex-1">
+                    <option value="">Choisir un médecin...</option>
+                </select>
+                <button onclick="loadDoctorDashboard()" class="bg-teal-600 text-white px-6 py-2 rounded hover:bg-teal-700">
+                    <i class="fas fa-sign-in-alt mr-2"></i>Accéder
+                </button>
+            </div>
+        </div>
+
+        <!-- Dashboard Content (Hidden until doctor is selected) -->
+        <div id="dashboardContent" class="hidden">
+            <!-- Welcome Section -->
+            <div class="bg-gradient-to-r from-teal-500 to-blue-500 text-white rounded-lg shadow-md p-6 mb-6">
+                <h3 class="text-2xl font-bold mb-2">
+                    <i class="fas fa-stethoscope mr-2"></i>
+                    Bienvenue, <span id="doctorName"></span>
+                </h3>
+                <p class="text-teal-100" id="doctorSpecialty"></p>
+            </div>
+
+            <!-- Statistics Cards -->
+            <div class="grid md:grid-cols-4 gap-6 mb-6">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm">Aujourd'hui</p>
+                            <p class="text-3xl font-bold text-teal-600" id="todayCount">0</p>
+                        </div>
+                        <div class="bg-teal-100 rounded-full p-3">
+                            <i class="fas fa-calendar-day text-teal-600 text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm">Cette semaine</p>
+                            <p class="text-3xl font-bold text-blue-600" id="weekCount">0</p>
+                        </div>
+                        <div class="bg-blue-100 rounded-full p-3">
+                            <i class="fas fa-calendar-week text-blue-600 text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm">Ce mois</p>
+                            <p class="text-3xl font-bold text-purple-600" id="monthCount">0</p>
+                        </div>
+                        <div class="bg-purple-100 rounded-full p-3">
+                            <i class="fas fa-calendar-alt text-purple-600 text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm">Total</p>
+                            <p class="text-3xl font-bold text-green-600" id="totalCount">0</p>
+                        </div>
+                        <div class="bg-green-100 rounded-full p-3">
+                            <i class="fas fa-chart-line text-green-600 text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rendez-vous du jour -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-calendar-check text-teal-600 mr-2"></i>
+                    Mes rendez-vous d'aujourd'hui (<span id="todayDate"></span>)
+                </h3>
+                <div id="todayAppointments" class="space-y-3">
+                    <!-- Appointments will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Appointments by Status -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">
+                        <i class="fas fa-chart-pie text-blue-600 mr-2"></i>
+                        Rendez-vous par statut
+                    </h3>
+                    <canvas id="statusChart"></canvas>
+                </div>
+
+                <!-- Monthly Trend -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">
+                        <i class="fas fa-chart-bar text-green-600 mr-2"></i>
+                        Tendance mensuelle
+                    </h3>
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedDoctorId = null;
+        let statusChart = null;
+        let monthlyChart = null;
+
+        // Load all doctors on page load
+        window.onload = function() {
+            loadDoctors();
+            document.getElementById('todayDate').textContent = new Date().toLocaleDateString('fr-FR');
+        };
+
+        async function loadDoctors() {
+            try {
+                const response = await fetch('/api/doctors');
+                const doctors = await response.json();
+                const select = document.getElementById('doctorSelect');
+                
+                doctors.forEach(doctor => {
+                    const option = document.createElement('option');
+                    option.value = doctor.doctorId;
+                    option.textContent = `${doctor.name} - ${doctor.specialization}`;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Erreur:', error);
+            }
+        }
+
+        async function loadDoctorDashboard() {
+            selectedDoctorId = document.getElementById('doctorSelect').value;
+            
+            if (!selectedDoctorId) {
+                alert('Veuillez sélectionner un médecin');
+                return;
+            }
+
+            try {
+                // Get doctor details
+                const doctorResponse = await fetch(`/api/doctors/${selectedDoctorId}`);
+                const doctor = await doctorResponse.json();
+                
+                document.getElementById('doctorName').textContent = doctor.name;
+                document.getElementById('doctorSpecialty').textContent = doctor.specialization;
+                
+                // Get all appointments for this doctor
+                const appointmentsResponse = await fetch(`/api/appointments/medecin/${selectedDoctorId}`);
+                const appointments = await appointmentsResponse.json();
+                
+                // Calculate statistics
+                calculateStatistics(appointments);
+                
+                // Load today's appointments
+                loadTodayAppointments(appointments);
+                
+                // Load charts
+                loadCharts(appointments);
+                
+                // Show dashboard
+                document.getElementById('dashboardContent').classList.remove('hidden');
+                
+            } catch (error) {
+                console.error('Erreur:', error);
+                alert('Erreur lors du chargement des données');
+            }
+        }
+
+        function calculateStatistics(appointments) {
+            const today = new Date().toISOString().split('T')[0];
+            const startOfWeek = getStartOfWeek();
+            const startOfMonth = getStartOfMonth();
+            
+            let todayCount = 0;
+            let weekCount = 0;
+            let monthCount = 0;
+            
+            appointments.forEach(apt => {
+                if (apt.date === today) todayCount++;
+                if (apt.date >= startOfWeek) weekCount++;
+                if (apt.date >= startOfMonth) monthCount++;
+            });
+            
+            document.getElementById('todayCount').textContent = todayCount;
+            document.getElementById('weekCount').textContent = weekCount;
+            document.getElementById('monthCount').textContent = monthCount;
+            document.getElementById('totalCount').textContent = appointments.length;
+        }
+
+        function loadTodayAppointments(appointments) {
+            const today = new Date().toISOString().split('T')[0];
+            const todayAppts = appointments.filter(apt => apt.date === today);
+            
+            const container = document.getElementById('todayAppointments');
+            
+            if (todayAppts.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-4">Aucun rendez-vous aujourd\'hui</p>';
+                return;
+            }
+            
+            // Sort by time
+            todayAppts.sort((a, b) => a.time.localeCompare(b.time));
+            
+            container.innerHTML = todayAppts.map(apt => `
+                <div class="border-l-4 ${getStatusColor(apt.status)} bg-gray-50 p-4 rounded">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-semibold text-gray-800">
+                                <i class="far fa-clock text-teal-600 mr-2"></i>${apt.time}
+                            </p>
+                            <p class="text-gray-600 mt-1">
+                                <i class="fas fa-user text-blue-600 mr-2"></i>Patient: ${apt.patientId}
+                            </p>
+                            <p class="text-sm text-gray-500 mt-1">${apt.remarks || 'Pas de remarque'}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded text-sm ${getStatusBadge(apt.status)}">
+                            ${apt.status}
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadCharts(appointments) {
+            // Status chart
+            const statusCounts = {
+                'Planifié': 0,
+                'Terminé': 0,
+                'Annulé': 0
+            };
+            
+            appointments.forEach(apt => {
+                statusCounts[apt.status] = (statusCounts[apt.status] || 0) + 1;
+            });
+            
+            if (statusChart) statusChart.destroy();
+            
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            statusChart = new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(statusCounts),
+                    datasets: [{
+                        data: Object.values(statusCounts),
+                        backgroundColor: ['#14b8a6', '#10b981', '#ef4444']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // Monthly trend (last 6 months)
+            const monthlyData = getMonthlyTrend(appointments);
+            
+            if (monthlyChart) monthlyChart.destroy();
+            
+            const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+            monthlyChart = new Chart(monthlyCtx, {
+                type: 'bar',
+                data: {
+                    labels: monthlyData.labels,
+                    datasets: [{
+                        label: 'Rendez-vous',
+                        data: monthlyData.data,
+                        backgroundColor: '#14b8a6'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function getMonthlyTrend(appointments) {
+            const months = {};
+            const monthNames = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+            
+            appointments.forEach(apt => {
+                const date = new Date(apt.date);
+                const monthYear = `${monthNames[date.getMonth()]} ${date.getFullYear()}`;
+                months[monthYear] = (months[monthYear] || 0) + 1;
+            });
+            
+            const sortedMonths = Object.keys(months).sort();
+            const last6Months = sortedMonths.slice(-6);
+            
+            return {
+                labels: last6Months,
+                data: last6Months.map(m => months[m])
+            };
+        }
+
+        function getStatusColor(status) {
+            switch (status) {
+                case 'Planifié': return 'border-teal-500';
+                case 'Terminé': return 'border-green-500';
+                case 'Annulé': return 'border-red-500';
+                default: return 'border-gray-500';
+            }
+        }
+
+        function getStatusBadge(status) {
+            switch (status) {
+                case 'Planifié': return 'bg-teal-100 text-teal-800';
+                case 'Terminé': return 'bg-green-100 text-green-800';
+                case 'Annulé': return 'bg-red-100 text-red-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function getStartOfWeek() {
+            const now = new Date();
+            const day = now.getDay();
+            const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+            return new Date(now.setDate(diff)).toISOString().split('T')[0];
+        }
+
+        function getStartOfMonth() {
+            const now = new Date();
+            return new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+        }
+    </script>
+</body>
+</html>
